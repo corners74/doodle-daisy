@@ -1,6 +1,6 @@
 // Keeps the app itself available on your phone so it opens quickly.
-// Photos are NOT stored here — they load from Pexels each time.
-const CACHE = "doodle-daisy-v1";
+// Photos are NOT stored here — they load from Unsplash each time.
+const CACHE = "doodle-daisy-v2";
 const SHELL = ["./", "index.html", "style.css", "app.js", "manifest.webmanifest",
   "flowers.json", "icons/icon-192.png", "icons/apple-touch-icon.png"];
 

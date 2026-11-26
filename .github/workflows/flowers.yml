@@ -35,7 +35,7 @@ jobs:
       - name: Fetch a new batch of flowers
         if: github.event_name != 'push'
         env:
-          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          UNSPLASH_ACCESS_KEY: ${{ secrets.UNSPLASH_ACCESS_KEY }}
         run: node scripts/fetch-flowers.mjs
 
       - name: Save the new list

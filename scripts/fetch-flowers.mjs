@@ -1,28 +1,29 @@
-// Fetches a fresh, varied batch of flower photos from the Pexels API
+// Fetches a fresh, varied batch of flower photos from the Unsplash API
 // and saves them to app/flowers.json. Run by the weekly GitHub Action.
-// The API key comes from the PEXELS_API_KEY secret — it is never stored in code.
+// The key comes from the UNSPLASH_ACCESS_KEY secret — it is never stored in code.
 
 import { writeFile } from "node:fs/promises";
 
-const KEY = process.env.PEXELS_API_KEY;
+const KEY = process.env.UNSPLASH_ACCESS_KEY;
 if (!KEY) {
-  console.error("No PEXELS_API_KEY found. Add it in GitHub: Settings → Secrets and variables → Actions.");
+  console.error("No UNSPLASH_ACCESS_KEY found. Add it in GitHub: Settings → Secrets and variables → Actions.");
   process.exit(1);
 }
 
-const TARGET = 400;     // how many photos to keep
-const PER_PAGE = 40;    // photos asked for per search
+const TARGET = 400;   // how many photos to keep
+const PER_PAGE = 30;  // the most Unsplash gives per search
+// Unsplash's free ("demo") key allows 50 requests an hour, so keep searches under that.
+const UTM = "utm_source=doodle_daisy&utm_medium=referral";
 
 // A wide mix: gardens, wild, vases, close-ups, bunches, and many flower kinds.
 const QUERIES = [
-  "flowers", "garden flowers", "flower garden", "wildflowers", "wildflower meadow",
-  "flowers in vase", "vase of flowers", "flower still life", "flower close up", "flower macro",
-  "flower petals", "bouquet", "bunch of flowers", "flower arrangement",
+  "flowers", "garden flowers", "wildflowers", "wildflower meadow",
+  "flowers in vase", "flower still life", "flower close up", "flower macro",
+  "bouquet", "bunch of flowers",
   "rose", "tulip", "daisy", "peony", "sunflower", "lily", "orchid", "poppy",
   "lavender", "dahlia", "cherry blossom", "hydrangea", "magnolia", "ranunculus",
-  "cosmos flower", "iris flower", "camellia", "anemone flower", "carnation",
-  "chrysanthemum", "marigold", "lotus flower", "hibiscus", "daffodil", "zinnia",
-  "sweet pea flower", "forget me not", "foxglove", "pansy", "gerbera", "freesia",
+  "cosmos flower", "iris flower", "camellia", "anemone flower", "chrysanthemum",
+  "lotus flower", "hibiscus", "daffodil", "zinnia", "foxglove", "pansy",
 ];
 
 // Skip photos that are mostly about people rather than the flower.
@@ -36,48 +37,59 @@ const shuffle = (a) => {
   }
   return a;
 };
+const withUtm = (url) => url + (url.includes("?") ? "&" : "?") + UTM;
+
+let outOfRequests = false;
 
 async function search(query, page) {
-  const url = `https://api.pexels.com/v1/search?query=${encodeURIComponent(query)}&per_page=${PER_PAGE}&page=${page}`;
-  for (let attempt = 1; attempt <= 3; attempt++) {
-    const res = await fetch(url, { headers: { Authorization: KEY } });
-    if (res.ok) return (await res.json()).photos || [];
-    if (res.status === 401 || res.status === 403) {
-      throw new Error("Pexels refused the API key. Check the PEXELS_API_KEY secret is pasted correctly.");
-    }
-    console.warn(`"${query}" page ${page}: HTTP ${res.status}, attempt ${attempt}`);
-    await sleep(2000 * attempt);
+  const url = `https://api.unsplash.com/search/photos?query=${encodeURIComponent(query)}` +
+    `&per_page=${PER_PAGE}&page=${page}&content_filter=high`;
+  const res = await fetch(url, {
+    headers: { Authorization: `Client-ID ${KEY}`, "Accept-Version": "v1" },
+  });
+  if (res.ok) return (await res.json()).results || [];
+  if (res.status === 401) {
+    throw new Error("Unsplash refused the key. Check the UNSPLASH_ACCESS_KEY secret holds the Access Key (not the Secret key).");
   }
+  if (res.status === 403 || res.status === 429) {
+    outOfRequests = true; // hourly limit reached — keep what we have
+    return [];
+  }
+  console.warn(`"${query}" page ${page}: HTTP ${res.status}`);
   return [];
 }
 
 const groups = [];
 for (const q of QUERIES) {
+  if (outOfRequests) break;
   const page = 1 + Math.floor(Math.random() * 3); // pages 1–3 for variety
   try {
     const photos = await search(q, page);
     const usable = photos
-      .filter((p) => p?.src?.large2x && p.width && p.height)
-      .filter((p) => !PEOPLE.test(p.alt || ""))
+      .filter((p) => p?.urls?.raw && p.width && p.height && p.user)
+      .filter((p) => !p.premium && !p.plus && !p.sponsorship)
+      .filter((p) => !PEOPLE.test(`${p.alt_description || ""} ${p.description || ""}`))
       .map((p) => ({
         id: p.id,
         w: p.width,
         h: p.height,
-        src: p.src.large2x,
-        alt: p.alt || "",
-        color: p.avg_color || "#F8C8D4",
-        photographer: p.photographer || "Unknown",
-        photographer_url: p.photographer_url || "https://www.pexels.com",
-        url: p.url || "https://www.pexels.com",
+        // Unsplash resizes on the fly: 1200px wide is sharp on an iPhone screen
+        src: `${p.urls.raw}&w=1200&fit=max&q=80&auto=format`,
+        alt: p.alt_description || "",
+        color: p.color || "#F8C8D4",
+        photographer: p.user.name || p.user.username || "Unknown",
+        photographer_url: withUtm(p.user.links?.html || `https://unsplash.com/@${p.user.username}`),
+        url: withUtm(p.links?.html || "https://unsplash.com"),
       }));
     groups.push(shuffle(usable));
     console.log(`"${q}" page ${page}: ${usable.length} usable`);
   } catch (err) {
     console.error(err.message);
-    if (/API key/.test(err.message)) process.exit(1);
+    process.exit(1);
   }
   await sleep(300); // be gentle with the API
 }
+if (outOfRequests) console.warn("Reached Unsplash's hourly limit; using the photos found so far.");
 
 // Take photos from each search in turn, so no single kind dominates.
 const seen = new Set();

@@ -122,7 +122,7 @@
     by.textContent = p.photographer;
     const px = document.createElement("a");
     px.href = p.url; px.target = "_blank"; px.rel = "noopener";
-    px.textContent = "Pexels";
+    px.textContent = "Unsplash";
     credit.append("Photo by ", by, " on ", px);
   }
 
