@@ -1,0 +1,248 @@
+:root {
+  --blush: #FFF0F3;
+  --cream: #FFFAF8;
+  --petal: #F8C8D4;
+  --rose: #C2446B;
+  --rose-dark: #A8355A;
+  --berry: #5A1E36;
+  --sage: #9DB89A;
+  --radius: 28px;
+  --gap: 16px;
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  font-family: "Nunito", system-ui, -apple-system, sans-serif;
+  color: var(--berry);
+  background-color: var(--blush);
+  /* tiny scattered dots, very faint */
+  background-image:
+    radial-gradient(circle at 20% 30%, rgba(194, 68, 107, .07) 0 3px, transparent 4px),
+    radial-gradient(circle at 70% 80%, rgba(194, 68, 107, .06) 0 2px, transparent 3px),
+    radial-gradient(circle at 85% 20%, rgba(157, 184, 154, .10) 0 3px, transparent 4px);
+  background-size: 90px 90px, 70px 70px, 110px 110px;
+  padding:
+    calc(env(safe-area-inset-top) + 8px)
+    calc(env(safe-area-inset-right) + var(--gap))
+    calc(env(safe-area-inset-bottom) + 10px)
+    calc(env(safe-area-inset-left) + var(--gap));
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ---------- Header ---------- */
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
+  padding: 6px 0 4px;
+}
+.top h1 {
+  margin: 0;
+  font-family: "Pacifico", cursive;
+  font-weight: 400;
+  font-size: 1.9rem;
+  line-height: 1.45;
+  color: var(--rose);
+}
+.subtitle { margin: 0; font-weight: 700; font-size: .95rem; opacity: .8; }
+.head-flower { width: 34px; height: 34px; flex: none; }
+.head-flower.left { transform: rotate(-12deg); }
+.head-flower.right { transform: rotate(14deg); }
+
+/* ---------- Photo frame ---------- */
+main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px 10px;
+}
+
+.frame {
+  position: relative;
+  margin: 0;
+  max-width: 100%;
+  background: var(--cream);
+  border-radius: var(--radius);
+  padding: 14px 14px 8px;
+  box-shadow: 0 10px 30px rgba(194, 68, 107, .16), 0 0 0 2px var(--petal);
+}
+/* soft dotted inner line */
+.frame::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 2px dotted rgba(194, 68, 107, .28);
+  border-radius: calc(var(--radius) - 6px);
+  pointer-events: none;
+}
+
+/* Decorations sit outside the photo, only touching the frame's edge */
+.corner { position: absolute; pointer-events: none; z-index: 2; }
+.corner.tl { width: 44px; height: 44px; top: -24px; left: -22px; transform: rotate(-10deg); }
+.corner.tl-leaf { width: 40px; height: 16px; top: -10px; left: 18px; transform: rotate(-18deg); z-index: 1; }
+.corner.br { width: 42px; height: 42px; bottom: -22px; right: -20px; }
+.corner.br-leaf { width: 38px; height: 15px; bottom: 6px; right: -32px; transform: rotate(-60deg); z-index: 1; }
+
+.photo-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: min(72vw, 300px);
+  min-height: 34dvh;
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--petal);
+}
+.photo-wrap.ready { min-width: 0; min-height: 0; background: transparent; }
+
+#photo {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 52dvh;
+  border-radius: 18px;
+  opacity: 0;
+  transition: opacity .5s ease, transform .6s cubic-bezier(.4, .1, .2, 1);
+}
+#photo.loaded { opacity: 1; }
+/* make room for the exercise card so everything fits on screen */
+body.ex-open #photo { max-height: 36dvh; }
+body.ex-open .photo-wrap:not(.ready) { min-height: 24dvh; }
+body.ex-open main { padding-top: 10px; padding-bottom: 14px; }
+#photo.flipped { transform: rotate(180deg); }
+#photo:not([src]) { display: none; }
+
+.status {
+  margin: 0;
+  padding: 24px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 1.05rem;
+  line-height: 1.45;
+}
+
+.caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 4px 2px;
+  font-size: .85rem;
+  min-height: 44px;
+}
+.credit { line-height: 1.35; }
+.credit a { color: var(--rose-dark); font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+
+.flip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 6px 14px 6px 10px;
+  border: 2px solid var(--petal);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--rose-dark);
+  font: inherit;
+  font-weight: 800;
+  font-size: .9rem;
+  cursor: pointer;
+}
+.flip svg { width: 20px; height: 20px; }
+.flip[aria-pressed="true"] { background: var(--petal); border-color: var(--rose); }
+
+/* ---------- Buttons ---------- */
+.panel { padding-top: 4px; }
+
+.actions, .ex-row { display: grid; gap: 10px; }
+
+.btn {
+  display: block;
+  width: 100%;
+  min-height: 56px;
+  padding: 14px 20px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 1.12rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform .12s ease, background-color .2s ease;
+}
+.btn:active { transform: scale(.97); }
+.btn.primary { background: var(--rose); color: #fff; box-shadow: 0 6px 16px rgba(194, 68, 107, .28); }
+.btn.primary:active { background: var(--rose-dark); }
+.btn.soft { background: var(--petal); color: var(--berry); }
+.btn.quiet {
+  min-height: 48px;
+  background: transparent;
+  color: var(--berry);
+  font-size: 1rem;
+  font-weight: 700;
+  border: 2px solid var(--petal);
+}
+.btn.small { min-height: 46px; font-size: 1rem; margin-bottom: 10px; }
+
+button:focus-visible, a:focus-visible { outline: 3px solid var(--rose); outline-offset: 3px; }
+
+/* ---------- Exercise card ---------- */
+.exercise {
+  background: var(--cream);
+  border-radius: var(--radius);
+  padding: 18px 18px 16px;
+  box-shadow: 0 0 0 2px var(--petal);
+}
+.ex-label { margin: 0; font-size: .8rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--rose-dark); }
+.exercise h2 { margin: 4px 0 6px; font-size: 1.35rem; }
+.exercise p#exText { margin: 0 0 14px; font-size: 1.05rem; line-height: 1.5; }
+
+/* ---------- Footer & toast ---------- */
+.foot { text-align: center; padding: 12px 0 2px; font-size: .85rem; }
+.foot a { color: var(--berry); font-weight: 700; }
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom) + 20px);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 10px 10px 20px;
+  background: var(--berry);
+  color: #fff;
+  border-radius: 999px;
+  font-weight: 700;
+  box-shadow: 0 8px 24px rgba(90, 30, 54, .3);
+  z-index: 10;
+}
+.toast button {
+  min-height: 40px;
+  padding: 6px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--petal);
+  color: var(--berry);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+[hidden] { display: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  #photo, .btn { transition: none; }
+}
